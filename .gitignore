@@ -1,0 +1,17 @@
+# Backend (Python / Django)
+backend/venv/
+backend/**/__pycache__/
+backend/*.sqlite3
+backend/.env
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

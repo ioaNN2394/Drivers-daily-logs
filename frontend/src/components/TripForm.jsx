@@ -1,0 +1,223 @@
+import { useState } from 'react'
+import LocationCombo from './LocationCombo'
+
+const INITIAL_VALUES = {
+  current_location: '',
+  pickup_location: '',
+  dropoff_location: '',
+  current_cycle_used_hours: 0,
+  driver_name: '',
+  carrier_name: '',
+  carrier_address: '',
+  vehicle_numbers: '',
+  commodity: '',
+  load_number: '',
+  cycle_type: '70_8',
+  adverse_driving: false,
+  use_sleeper_berth: false,
+}
+
+// Pre-built scenarios that exercise different parts of the HOS engine.
+const SAMPLE_TRIPS = [
+  {
+    id: 'short',
+    name: 'Short trip — single day, no fuel stop',
+    overrides: {
+      current_location: 'Chicago, IL',
+      pickup_location: 'Indianapolis, IN',
+      dropoff_location: 'Louisville, KY',
+      current_cycle_used_hours: 5,
+    },
+  },
+  {
+    id: 'long',
+    name: 'Long trip — multi-day with fuel stop',
+    overrides: {
+      current_location: 'Chicago, IL',
+      pickup_location: 'Atlanta, GA',
+      dropoff_location: 'Miami, FL',
+      current_cycle_used_hours: 10,
+    },
+  },
+  {
+    id: 'cycle-exhausted',
+    name: 'Cycle exhausted — forces 34-hour restart at start',
+    overrides: {
+      current_location: 'Chicago, IL',
+      pickup_location: 'Indianapolis, IN',
+      dropoff_location: 'Atlanta, GA',
+      current_cycle_used_hours: 70,
+    },
+  },
+  {
+    id: 'adverse',
+    name: 'Adverse driving conditions — 13h driving cap',
+    overrides: {
+      current_location: 'Dallas, TX',
+      pickup_location: 'Houston, TX',
+      dropoff_location: 'New Orleans, LA',
+      current_cycle_used_hours: 8,
+      adverse_driving: true,
+    },
+  },
+  {
+    id: 'sleeper',
+    name: 'Sleeper berth — rests render in row 2',
+    overrides: {
+      current_location: 'Phoenix, AZ',
+      pickup_location: 'Albuquerque, NM',
+      dropoff_location: 'Denver, CO',
+      current_cycle_used_hours: 6,
+      use_sleeper_berth: true,
+    },
+  },
+]
+
+export default function TripForm({ onSubmit, loading }) {
+  const [values, setValues] = useState(INITIAL_VALUES)
+
+  const setField = (field, value) =>
+    setValues((v) => ({ ...v, [field]: value }))
+
+  const update = (field) => (e) => setField(field, e.target.value)
+
+  const loadSample = (id) => {
+    const sample = SAMPLE_TRIPS.find((s) => s.id === id)
+    if (!sample) return
+    setValues((v) => ({ ...v, ...sample.overrides }))
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSubmit({
+      ...values,
+      current_cycle_used_hours: Number(values.current_cycle_used_hours),
+    })
+  }
+
+  return (
+    <form className="trip-form" onSubmit={handleSubmit}>
+      <div className="trip-form-samples">
+        <label htmlFor="sample-trip-select">Sample scenarios:</label>
+        <select
+          id="sample-trip-select"
+          defaultValue=""
+          onChange={(e) => {
+            if (e.target.value) loadSample(e.target.value)
+            e.target.value = ''
+          }}
+        >
+          <option value="" disabled>Load a preset…</option>
+          {SAMPLE_TRIPS.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="form-grid">
+        <LocationCombo
+          label="Current location"
+          value={values.current_location}
+          onChange={(v) => setField('current_location', v)}
+          required
+        />
+        <LocationCombo
+          label="Pickup location"
+          value={values.pickup_location}
+          onChange={(v) => setField('pickup_location', v)}
+          required
+        />
+        <LocationCombo
+          label="Dropoff location"
+          value={values.dropoff_location}
+          onChange={(v) => setField('dropoff_location', v)}
+          required
+        />
+        <Field label="Cycle hours used" required>
+          <input
+            type="number"
+            min={0}
+            max={values.cycle_type === '60_7' ? 60 : 70}
+            step={0.25}
+            value={values.current_cycle_used_hours}
+            onChange={update('current_cycle_used_hours')}
+            required
+          />
+        </Field>
+        <Field label="Cycle type">
+          <select
+            value={values.cycle_type}
+            onChange={update('cycle_type')}
+          >
+            <option value="70_8">70 hours / 8 days (operates daily)</option>
+            <option value="60_7">60 hours / 7 days</option>
+          </select>
+        </Field>
+        <Field label="Driver name">
+          <input value={values.driver_name} onChange={update('driver_name')} />
+        </Field>
+        <Field label="Carrier name">
+          <input value={values.carrier_name} onChange={update('carrier_name')} />
+        </Field>
+        <Field label="Carrier address">
+          <input value={values.carrier_address} onChange={update('carrier_address')} />
+        </Field>
+        <Field label="Vehicle numbers">
+          <input value={values.vehicle_numbers} onChange={update('vehicle_numbers')} />
+        </Field>
+        <Field label="Commodity">
+          <input value={values.commodity} onChange={update('commodity')} />
+        </Field>
+        <Field label="Load number">
+          <input value={values.load_number} onChange={update('load_number')} />
+        </Field>
+      </div>
+
+      <fieldset className="trip-form-toggles">
+        <legend>HOS options</legend>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={values.adverse_driving}
+            onChange={(e) => setField('adverse_driving', e.target.checked)}
+          />
+          <span>
+            <strong>Adverse driving conditions</strong>
+            <small>
+              Allows up to 13 h of driving and a 16 h window when an
+              unforeseen condition (sudden weather, accident) is encountered.
+              Does not raise the 60/70 h cycle cap.
+            </small>
+          </span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={values.use_sleeper_berth}
+            onChange={(e) => setField('use_sleeper_berth', e.target.checked)}
+          />
+          <span>
+            <strong>Use sleeper berth for required rests</strong>
+            <small>
+              The 10-hour daily reset and the 34-hour restart are recorded
+              as Sleeper Berth instead of Off Duty.
+            </small>
+          </span>
+        </label>
+      </fieldset>
+
+      <button type="submit" disabled={loading}>
+        {loading ? 'Planning…' : 'Plan trip'}
+      </button>
+    </form>
+  )
+}
+
+function Field({ label, required, children }) {
+  return (
+    <label className="field">
+      <span>{label}{required && <em> *</em>}</span>
+      {children}
+    </label>
+  )
+}
