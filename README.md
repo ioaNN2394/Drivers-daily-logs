@@ -1,42 +1,72 @@
-# ELD Trip Planner — Full-stack monorepo
+# ELD Trip Planner
 
-Property-carrying trip planner that turns three locations plus current cycle
-hours into a complete operational plan: route, mandated stops (pickup,
-dropoff, fuel, breaks, overnight rests) and one or more 24-hour
-*Driver&rsquo;s Daily Logs* drawn automatically.
+Property-carrying trip planner that turns three locations plus current
+cycle hours into a complete operational plan: real road route, mandated
+operational stops, and one or more 24-hour FMCSA-style *Driver's Daily
+Logs* drawn automatically.
 
 ```
 fullstack/
-├── docs/DESIGN.md         Phase-0..5 design contract (rules, model, API)
-├── backend/               Django 6 + DRF + CORS — HOS engine + planner
-└── frontend/              React + Vite + Leaflet — inputs, map, daily logs
+├── docs/             full project documentation (start here)
+├── backend/          Django 6 + DRF + CORS — HOS engine + planner
+├── frontend/         React 19 + Vite 8 + MapLibre GL JS
+└── form.html         original FMCSA-style HTML reference
 ```
+
+## Documentation
+
+The complete project docs live in [`docs/`](docs/). Start with the
+[index](docs/README.md) or jump to a topic:
+
+| | |
+|---|---|
+| [Overview](docs/01-overview.md) | what this project does + MVP scope |
+| [Architecture](docs/02-architecture.md) | monorepo layout + stack |
+| [HOS rules](docs/03-hos-rules.md) | every implemented FMCSA rule |
+| [Domain model](docs/04-domain-model.md) | entities, enums, dataclasses |
+| [API reference](docs/05-api-reference.md) | endpoints, requests, responses |
+| [Trip planner](docs/06-trip-planner.md) | the core algorithm |
+| [Daily log rendering](docs/07-daily-log-rendering.md) | grid, remarks, totals |
+| [Frontend](docs/08-frontend.md) | components, lazy-loading, virtualization |
+| [Testing](docs/09-testing.md) | the 26 unit tests in detail |
+| [Walkthrough](docs/10-walkthrough.md) | end-to-end worked example |
+| [Deployment](docs/11-deployment.md) | Vercel + Render setup |
+| [Future enhancements](docs/12-future-enhancements.md) | scoped next steps |
 
 ## Stack
 
-- **Backend**: Python 3.13, Django 6, Django REST Framework, django-cors-headers, SQLite. Pure-Python HOS engine and trip planner. Geocoding via Nominatim (OpenStreetMap), routing via haversine + average speed (provider-agnostic interface).
-- **Frontend**: React 19 + Vite 8, react-leaflet for the map, no state library (local hooks).
-- **Domain**: see [docs/DESIGN.md](docs/DESIGN.md).
+- **Backend**: Python 3.13, Django 6, Django REST Framework,
+  django-cors-headers, gunicorn, SQLite (Django built-ins only). Pure-
+  Python HOS engine and trip planner. Geocoding via Nominatim
+  (OpenStreetMap), routing via OSRM with a transparent Haversine
+  fallback.
+- **Frontend**: React 19 + Vite 8, MapLibre GL JS for the map,
+  OpenFreeMap *Liberty* style. Lazy-loaded map and incrementally
+  mounted daily-log sheets via `IntersectionObserver`.
 
-## Running locally
+## Run locally
 
 ### Backend
 
 ```bash
 cd backend
 python -m venv venv
-.\venv\Scripts\Activate.ps1      # Windows (PowerShell)
-# venv\Scripts\activate.bat      # Windows (CMD)
-# source venv/Scripts/activate   # Windows (Git Bash) / macOS / Linux
+.\venv\Scripts\Activate.ps1      # Windows PowerShell
+# venv\Scripts\activate.bat      # Windows CMD
+# source venv/Scripts/activate   # Git Bash / macOS / Linux
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py test api        # 16 tests should pass
-python manage.py runserver
+python manage.py test api        # 26 tests should pass
+python manage.py runserver       # http://localhost:8000
 ```
 
 API base: `http://localhost:8000/api/`
 - `GET  /api/health/`
+- `GET  /api/locations/search/?q=Chi`
 - `POST /api/trips/plan/`
+
+See [docs/05-api-reference.md](docs/05-api-reference.md) for the full
+contract.
 
 ### Frontend
 
@@ -44,12 +74,14 @@ API base: `http://localhost:8000/api/`
 cd frontend
 npm install
 cp .env.example .env             # optional: change VITE_API_URL
-npm run dev
+npm run dev                      # http://localhost:5173
 ```
 
-App: `http://localhost:5173/`
+The form has 5 preset scenarios under **Sample scenarios** that load
+ready-to-submit values for short, long, cycle-exhausted, adverse and
+sleeper-berth trips.
 
-## API example
+## Quick API example
 
 `POST /api/trips/plan/`
 
@@ -60,7 +92,10 @@ App: `http://localhost:5173/`
   "dropoff_location": "Atlanta, GA",
   "current_cycle_used_hours": 12.5,
   "driver_name": "Jane Driver",
-  "carrier_name": "Acme Transport"
+  "carrier_name": "Acme Transport",
+  "cycle_type": "70_8",
+  "adverse_driving": false,
+  "use_sleeper_berth": false
 }
 ```
 
@@ -71,96 +106,70 @@ Response (abridged):
   "summary": { "total_distance_miles": 715.4, "total_duration_minutes": 940, "warnings": [] },
   "route":   { "legs": [ { "from": {...}, "to": {...}, "polyline": [...] } ] },
   "stops":   [ { "kind": "PICKUP", "location": "Indianapolis, IN", "minutes": 60 } ],
-  "segments":[ { "start": "...", "end": "...", "status": "DRIVING", ... } ],
+  "segments":[ { "start": "...", "end": "...", "status": "DRIVING", "event": "DRIVE", "location": "Departed Chicago, IL", "miles": 184 } ],
   "daily_logs": [
-    { "date": "2026-04-27", "miles_today": 540.0,
+    {
+      "date": "2026-04-27",
+      "miles_today": 540.0,
       "totals_minutes": { "OFF_DUTY": 480, "DRIVING": 600, "ON_DUTY_NOT_DRIVING": 360, "SLEEPER": 0 },
-      "segments": [...], "remarks": [...] }
+      "segments": [...],
+      "remarks": [...]
+    }
   ]
 }
 ```
 
-## HOS rules implemented (MVP)
+For a full step-by-step walkthrough with the resulting timeline, daily
+logs, and rendered remarks table, see
+[docs/10-walkthrough.md](docs/10-walkthrough.md).
 
-| Rule                 | Value                                  |
-|----------------------|----------------------------------------|
-| Daily reset          | 10h consecutive off-duty               |
-| Driving window       | 14h after reset                        |
-| Max driving / window | 11h                                    |
-| 30-min break         | required after 8h cumulative driving   |
-| Cycle limit          | 70h / 8 days (rolling) **or** 60h / 7 days (selectable) |
-| 34-hour restart      | auto-inserted when cycle is exhausted  |
-| Adverse driving      | toggle: 13h driving cap, 16h window    |
-| Sleeper berth        | toggle: 10h reset & 34h restart render as SLEEPER |
-| Pickup / Dropoff     | 1h each, ON_DUTY_NOT_DRIVING           |
-| Fuel cadence         | every 1,000 mi, 30 min ON_DUTY_NOT_DRIVING |
+## HOS rules implemented
 
-## Implemented assumptions
+| Rule | Value |
+|---|---|
+| Daily reset | 10 h consecutive off-duty |
+| Driving window | 14 h after reset |
+| Max driving / window | 11 h (or 13 h with adverse driving) |
+| 30-min break | required after 8 h cumulative driving |
+| Cycle limit | **70 h / 8 days** or **60 h / 7 days** (selectable) |
+| 34-hour restart | auto-inserted when cycle is exhausted |
+| Adverse driving | toggle: 13 h driving cap, 16 h window |
+| Sleeper berth | toggle: 10 h reset and 34 h restart render as SLEEPER |
+| Pickup / Dropoff | 60 min each, ON_DUTY_NOT_DRIVING |
+| Fuel cadence | every 1,000 mi, 30 min ON_DUTY_NOT_DRIVING |
 
-- **Single property-carrying driver**, no co-driver, no team driving.
-- **Home-terminal time base = UTC** by default. Every log row, grid X
-  position and remark hour uses UTC consistently, even when the trip
-  crosses other zones (FMCSA §395.8(f)(1)).
-- **Pickup and dropoff durations are fixed at 60 minutes each** as
-  `ON_DUTY_NOT_DRIVING`, satisfying the 30-min break automatically when
-  consecutive (FMCSA §395.3(a)(3)(ii)).
-- **Fuel stops are inserted every 1,000 cumulative miles** at 30 minutes
-  `ON_DUTY_NOT_DRIVING`. They also satisfy the 30-min break when the
-  break counter is at 8h.
-- **Average road speed of 55 mph** is used only as a fallback when OSRM
-  cannot return a real duration; real-road distance from OSRM still
-  drives the time math when available.
-- **Routing uses OSRM** (real road geometry) by default with a
-  transparent **haversine fallback**. A warning is surfaced when the
-  fallback is used.
-- **Geocoding uses Nominatim**. The `/api/locations/search/` endpoint
-  proxies it for the autocomplete combo box.
-- **Cycle counter is rolling** but does not roll back within a single
-  trip. Trips spanning more than 8 days are not modeled (out of scope).
-- **The 34-hour restart is automatic** when the cycle is exhausted at
-  start or mid-trip; it never blocks the planner.
-- **Daily logs total exactly 1440 minutes** via largest-remainder
-  rounding of per-status totals to 15-minute increments.
-- **Remarks** are generated automatically from each duty-status change
-  in the timeline, with `City, ST` as the location and a description of
-  the new state.
-
-## Known limitations
-
-- **No turn-by-turn instructions**. We use OSRM's `overview=full` line
-  geometry but not `steps=true`, so `near {City, ST}` is the most
-  precise label for in-leg events. Adding step parsing would let labels
-  become `I-65 N near Louisville, KY`.
-- **No yard moves, no personal conveyance** (need explicit driver
-  logging that does not fit the trip-planner model).
-- **No 16-hour short-haul exception, no 150-mile CDL/non-CDL short-haul
-  exception, no sleeper-berth split 7/3 or 8/2** (out of MVP scope).
-- **No industry-specific exemptions** (Alaska, Hawaii, agricultural,
-  oilfield, drive-away, retail December, school bus, government,
-  utility, emergency relief, etc.).
-- **No persistence**. Trip plans are computed on demand and not stored;
-  the SQLite database is only used for Django's built-in tables.
-- **No authentication**. The app is single-tenant.
-- **Free public OSRM and Nominatim instances are rate-limited**. For
-  production, host your own or switch providers behind the same
-  `Geocoder` / `Router` interfaces.
-
-## Architecture notes
-
-- `backend/api/domain/` is framework-agnostic Python: `hos.py` is the rule engine, `planner.py` walks the timeline, `daily.py` splits at home-terminal midnight, `routing.py` is the pluggable map provider.
-- `backend/api/views.py` is a thin DRF layer on top of the domain.
-- `frontend/src/components/DailyLogSheet/` ports the original `form.html` paper sheet to a parametrizable React component that renders the duty line as an SVG path computed from the API response.
-- The frontend never recomputes HOS rules — the backend is the single source of truth.
-
-## VSCode
-
-If Pylance complains about `django` / `rest_framework` imports, select the
-backend interpreter: `Ctrl+Shift+P` → *Python: Select Interpreter* → pick
-[backend/venv/Scripts/python.exe](backend/venv/Scripts/python.exe).
+Out of MVP scope (documented): yard moves, personal conveyance, sleeper
+berth split, short-haul exceptions, industry-specific exemptions
+(Alaska, Hawaii, agricultural, oilfield, etc.). See
+[docs/03-hos-rules.md](docs/03-hos-rules.md) for the complete list.
 
 ## Tests
 
 ```bash
-cd backend && source venv/Scripts/activate
-python manage.py test api    # 16 tests covering HOS, planner and API
+cd backend && .\venv\Scripts\Activate.ps1
+python manage.py test api       # 26 tests covering HOS, planner and API
 ```
+
+Test breakdown in [docs/09-testing.md](docs/09-testing.md).
+
+## Deployment
+
+- **Backend** → Render (gunicorn + env vars)
+- **Frontend** → Vercel (Vite preset + `VITE_API_URL`)
+
+Step-by-step in [docs/11-deployment.md](docs/11-deployment.md).
+
+## VSCode
+
+If Pylance complains about `django` / `rest_framework` imports, select
+the backend interpreter:
+`Ctrl+Shift+P` → *Python: Select Interpreter* →
+[`backend/venv/Scripts/python.exe`](backend/venv/Scripts/python.exe).
+
+---
+
+## License
+
+Copyright © 2026 Johan Sebastian Quimbayo Azcarate. All rights reserved. No permission is
+granted to use, copy, modify, or distribute this software without prior
+written consent.
