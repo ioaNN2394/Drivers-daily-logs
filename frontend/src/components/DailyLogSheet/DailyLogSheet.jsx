@@ -270,7 +270,7 @@ function DailyLogSheet({ log, trip, isMultiDay }) {
         <div className="dls-left-col">
           <div className="dls-field-group">
             <span className="dls-field-label">Driver Number</span>
-            <CharBoxes text="" count={7} />
+            <CharBoxes text={trip.driver_number || ''} count={7} />
           </div>
 
           <div className="dls-field-group">
@@ -288,7 +288,7 @@ function DailyLogSheet({ log, trip, isMultiDay }) {
           </div>
 
           <div>
-            <div className="dls-codriver-line">N/A</div>
+            <div className="dls-codriver-line">{orNA(trip.co_driver_name)}</div>
             <div className="dls-codriver-caption">(NAME OF CO-DRIVER)</div>
           </div>
         </div>

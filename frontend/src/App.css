@@ -218,6 +218,16 @@ body {
   color: #111827;
 }
 
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 3px;
+}
+
 /* ---------- Location combo box (autocomplete) ---------- */
 .loc-combo {
   position: relative;

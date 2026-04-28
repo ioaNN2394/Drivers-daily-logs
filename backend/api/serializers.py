@@ -15,6 +15,16 @@ class TripPlanRequestSerializer(serializers.Serializer):
     start_time = serializers.DateTimeField(required=False, allow_null=True)
 
     driver_name = serializers.CharField(required=False, allow_blank=True, default="")
+    driver_number = serializers.RegexField(
+        regex=r"^\d{7}$",
+        required=False,
+        allow_blank=True,
+        default="",
+        error_messages={
+            "invalid": "Driver number must be exactly 7 numeric digits.",
+        },
+    )
+    co_driver_name = serializers.CharField(required=False, allow_blank=True, default="")
     carrier_name = serializers.CharField(required=False, allow_blank=True, default="")
     carrier_address = serializers.CharField(required=False, allow_blank=True, default="")
     vehicle_numbers = serializers.CharField(required=False, allow_blank=True, default="")

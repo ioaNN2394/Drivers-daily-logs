@@ -7,6 +7,8 @@ const INITIAL_VALUES = {
   dropoff_location: '',
   current_cycle_used_hours: 0,
   driver_name: '',
+  driver_number: '',
+  co_driver_name: '',
   carrier_name: '',
   carrier_address: '',
   vehicle_numbers: '',
@@ -87,8 +89,12 @@ export default function TripForm({ onSubmit, loading }) {
     setValues((v) => ({ ...v, ...sample.overrides }))
   }
 
+  const driverNumberInvalid =
+    values.driver_number !== '' && !/^\d{7}$/.test(values.driver_number)
+
   const handleSubmit = (e) => {
     e.preventDefault()
+    if (driverNumberInvalid) return
     onSubmit({
       ...values,
       current_cycle_used_hours: Number(values.current_cycle_used_hours),
@@ -156,6 +162,33 @@ export default function TripForm({ onSubmit, loading }) {
         <Field label="Driver name">
           <input value={values.driver_name} onChange={update('driver_name')} />
         </Field>
+        <Field label="Driver number (7 digits)">
+          <input
+            value={values.driver_number}
+            onChange={(e) => {
+              // Restrict to numeric input, max 7 chars.
+              const digits = e.target.value.replace(/\D/g, '').slice(0, 7)
+              setField('driver_number', digits)
+            }}
+            inputMode="numeric"
+            pattern="\d{7}"
+            maxLength={7}
+            placeholder="e.g. 1234567"
+            aria-invalid={driverNumberInvalid}
+          />
+          {driverNumberInvalid && (
+            <small className="field-error">
+              Must be exactly 7 numeric digits.
+            </small>
+          )}
+        </Field>
+        <Field label="Co-driver name">
+          <input
+            value={values.co_driver_name}
+            onChange={update('co_driver_name')}
+            placeholder="Leave blank if none"
+          />
+        </Field>
         <Field label="Carrier name">
           <input value={values.carrier_name} onChange={update('carrier_name')} />
         </Field>
@@ -206,7 +239,10 @@ export default function TripForm({ onSubmit, loading }) {
         </label>
       </fieldset>
 
-      <button type="submit" disabled={loading}>
+      <button
+        type="submit"
+        disabled={loading || driverNumberInvalid}
+      >
         {loading ? 'Planning…' : 'Plan trip'}
       </button>
     </form>

@@ -37,6 +37,8 @@ class TripRequest:
     current_cycle_used_hours: float
     start_time: datetime
     driver_name: str = ""
+    driver_number: str = ""  # 7-digit numeric code (validated by serializer)
+    co_driver_name: str = ""
     carrier_name: str = ""
     carrier_address: str = ""
     vehicle_numbers: str = ""

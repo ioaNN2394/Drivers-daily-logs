@@ -26,6 +26,8 @@ def trip_plan_to_dict(plan: TripPlan) -> Dict[str, Any]:
             "vehicle_numbers": plan.request.vehicle_numbers,
             "commodity": plan.request.commodity,
             "load_number": plan.request.load_number,
+            "driver_number": plan.request.driver_number,
+            "co_driver_name": plan.request.co_driver_name,
             "cycle_type": plan.request.cycle_type,
             "adverse_driving": plan.request.adverse_driving,
             "use_sleeper_berth": plan.request.use_sleeper_berth,

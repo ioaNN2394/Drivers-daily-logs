@@ -76,6 +76,8 @@ def plan_trip(request):
         current_cycle_used_hours=data["current_cycle_used_hours"],
         start_time=data.get("start_time") or datetime.now(timezone.utc),
         driver_name=data.get("driver_name", ""),
+        driver_number=data.get("driver_number", ""),
+        co_driver_name=data.get("co_driver_name", ""),
         carrier_name=data.get("carrier_name", ""),
         carrier_address=data.get("carrier_address", ""),
         vehicle_numbers=data.get("vehicle_numbers", ""),
