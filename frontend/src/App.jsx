@@ -3,12 +3,14 @@ import { planTrip } from './api/client'
 import TripForm from './components/TripForm'
 import TripResults from './components/TripResults'
 import DailyLogsSection from './components/DailyLogsSection'
+import Toast from './components/Toast'
 import './App.css'
 
 export default function App() {
   const [plan, setPlan] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [toast, setToast] = useState(null)
 
   const handleSubmit = async (payload) => {
     setLoading(true)
@@ -16,6 +18,13 @@ export default function App() {
     try {
       const result = await planTrip(payload)
       setPlan(result)
+      const dayCount = result?.daily_logs?.length || 0
+      setToast({
+        message:
+          `Trip plan generated successfully — ${dayCount} daily ` +
+          `log${dayCount === 1 ? '' : 's'} ready.`,
+        type: 'success',
+      })
     } catch (e) {
       setError(e.message)
       setPlan(null)
@@ -47,6 +56,12 @@ export default function App() {
       </div>
 
       {plan && <DailyLogsSection logs={dailyLogs} trip={trip} />}
+
+      <Toast
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
     </>
   )
 }
