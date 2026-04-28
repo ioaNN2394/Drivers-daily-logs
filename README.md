@@ -9,8 +9,7 @@ Logs* drawn automatically.
 fullstack/
 ├── docs/             full project documentation (start here)
 ├── backend/          Django 6 + DRF + CORS — HOS engine + planner
-├── frontend/         React 19 + Vite 8 + MapLibre GL JS
-└── form.html         original FMCSA-style HTML reference
+└── frontend/         React 19 + Vite 8 + MapLibre GL JS
 ```
 
 ## Documentation
